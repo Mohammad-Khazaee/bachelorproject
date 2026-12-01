@@ -30,6 +30,8 @@ parser.on('data', (line) => {
 
         const received = JSON.parse(line.trim());
 
+        console.log("received" , received);
+
         // بررسی وجود tag_id
         const index = data.findIndex(
             item => item.tag_id === received.tag_id
@@ -54,6 +56,10 @@ parser.on('data', (line) => {
             // بررسی شرط sanitized
             if (received.source === 'local' && received.db > -50) {
                 data[index].sanitized = true;
+            }
+
+            if (received.source === 'remote' && received.db > -50 && data[index].local_db < -50) {
+                data[index].sanitized = false;
             }
 
             console.log('Updated:', data[index]);

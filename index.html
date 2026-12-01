@@ -1,292 +1,327 @@
-```html
 <!DOCTYPE html>
 <html lang="en" dir="ltr">
+
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>live tags</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <!-- Bootstrap 5 CSS -->
-  <link href="./assets/bootstrap.min.css" rel="stylesheet">
+    <title>Live Tags Monitoring</title>
 
-  <!-- Bootstrap Icons -->
-  <link href="./assets/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="./assets/bootstrap.min.css" rel="stylesheet">
+    <link href="./assets/bootstrap-icons.min.css" rel="stylesheet">
 
-  <style>
-    body {
-      background-color: #f8f9fa;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    }
+    <style>
 
-    .status-badge {
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      display: inline-block;
-    }
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
 
-    .status-green {
-      background-color: #28a745;
-      box-shadow: 0 0 6px #28a745;
-    }
+        .status-badge {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            display: inline-block;
+        }
 
-    .status-red {
-      background-color: #dc3545;
-      box-shadow: 0 0 6px #dc3545;
-    }
+        .status-green {
+            background-color: #28a745;
+            box-shadow: 0 0 6px #28a745;
+        }
 
-    .table-container {
-      background: white;
-      border-radius: 12px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-      overflow: hidden;
-    }
+        .status-red {
+            background-color: #dc3545;
+            box-shadow: 0 0 6px #dc3545;
+        }
 
-    .header-bar {
-      background: linear-gradient(135deg, #0d6efd, #0a58ca);
-      color: white;
-      padding: 1rem 1.5rem;
-    }
+        .table-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
 
-    .last-update {
-      font-size: 0.85rem;
-      opacity: 0.9;
-    }
+        .header-bar {
+            background: linear-gradient(135deg, #0d6efd, #0a58ca);
+            color: white;
+            padding: 1rem 1.5rem;
+        }
 
-    .table th {
-      background-color: #e9ecef;
-      font-weight: 600;
-      white-space: nowrap;
-    }
+        .last-update {
+            font-size: 0.85rem;
+            opacity: 0.9;
+        }
 
-    .table td {
-      vertical-align: middle;
-    }
+        .table th {
+            background-color: #e9ecef;
+            font-weight: 600;
+            white-space: nowrap;
+        }
 
-    .loading-spinner {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      height: 200px;
-    }
+        .table td {
+            vertical-align: middle;
+        }
 
-    /* Alarm Animation */
-    .alarm-alert {
-      animation: alarmPulse 1.5s infinite;
-    }
+        .alarm-alert {
+            animation: alarmPulse 1.5s infinite;
+        }
 
-    @keyframes alarmPulse {
-      0% {
-        box-shadow: 0 0 0 rgba(220, 53, 69, 0);
-      }
-      50% {
-        box-shadow: 0 0 15px rgba(220, 53, 69, 0.5);
-      }
-      100% {
-        box-shadow: 0 0 0 rgba(220, 53, 69, 0);
-      }
-    }
+        @keyframes alarmPulse {
 
-  </style>
+            0% {
+                box-shadow: 0 0 0 rgba(220, 53, 69, 0);
+            }
+
+            50% {
+                box-shadow: 0 0 15px rgba(220, 53, 69, 0.5);
+            }
+
+            100% {
+                box-shadow: 0 0 0 rgba(220, 53, 69, 0);
+            }
+
+        }
+
+    </style>
+
 </head>
 
 <body>
 
-  <div id="app" class="container py-4">
+<div id="app" class="container py-4">
 
     <div class="table-container">
 
-      <!-- Header -->
-      <div class="header-bar d-flex justify-content-between align-items-center">
+        <!-- Header -->
 
-        <div>
-          <h4 class="mb-0">
-            <i class="bi bi-tags-fill me-2"></i>
-            tags
-          </h4>
-        </div>
+        <div class="header-bar d-flex justify-content-between align-items-center">
 
-        <div class="text-end last-update">
+            <div>
+                <h4 class="mb-0">
+                    <i class="bi bi-tags-fill me-2"></i>
+                    Tags
+                </h4>
+            </div>
 
-          <div>
-            <i class="bi bi-arrow-clockwise me-1"></i>
-            last update {{ lastUpdate }}
-          </div>
+            <div class="text-end last-update">
 
-          <small v-if="isLoading" class="text-warning">
-            loading
-          </small>
-
-          <small v-else-if="error" class="text-danger">
-            {{ error }}
-          </small>
-
-        </div>
-
-      </div>
-
-
-      <!-- Alarm Alert -->
-      <div
-        v-if="alarmTags.length > 0"
-        class="alert alert-danger alarm-alert m-3"
-        role="alert"
-      >
-
-        <h5 class="alert-heading">
-          <i class="bi bi-exclamation-triangle-fill me-2"></i>
-          WARNING: Unsanitized Tag Detected!
-        </h5>
-
-        <p class="mb-2">
-          Nearbed is active, but Sanitized is inactive.
-        </p>
-
-        <hr>
-
-        <strong>Alarm Tag IDs:</strong>
-
-        <span
-          v-for="tag in alarmTags"
-          :key="tag.tag_id"
-          class="badge bg-danger ms-2"
-        >
-          {{ tag.tag_id }}
-        </span>
-
-      </div>
-
-
-      <!-- Table -->
-      <div class="table-responsive">
-
-        <table class="table table-hover table-striped mb-0">
-
-          <thead>
-            <tr>
-              <th class="text-center">ID تگ</th>
-              <th class="text-center">Local DB</th>
-              <th class="text-center">Remote DB</th>
-              <th class="text-center">Sanitized</th>
-              <th class="text-center">Nearbed</th>
-            </tr>
-          </thead>
-
-          <tbody>
-
-            <tr v-if="isLoading && tags.length === 0">
-
-              <td colspan="5" class="text-center py-5">
-
-                <div class="spinner-border text-primary" role="status">
-                  <span class="visually-hidden">Loading...</span>
+                <div>
+                    <i class="bi bi-arrow-clockwise me-1"></i>
+                    Last update {{ lastUpdate }}
                 </div>
 
-              </td>
+                <small v-if="isLoading" class="text-warning">
+                    Loading...
+                </small>
 
-            </tr>
+                <small v-else-if="error" class="text-danger">
+                    {{ error }}
+                </small>
+
+            </div>
+
+        </div>
 
 
-            <tr v-else-if="tags.length === 0">
+        <!-- Alarm Alert -->
 
-              <td colspan="5" class="text-center text-muted py-4">
-                no data
-              </td>
+        <div
+            v-if="alarmTags.length > 0"
+            class="alert alert-danger alarm-alert m-3"
+            role="alert"
+        >
 
-            </tr>
+            <h5 class="alert-heading">
 
+                <i class="bi bi-exclamation-triangle-fill me-2"></i>
 
-            <tr
-              v-for="(item, index) in tags"
-              :key="item.tag_id || index"
-              :class="{
-                'table-danger': item.nearbed === true && item.sanitized === false
-              }"
+                WARNING: Unsanitized Tag Detected!
+
+            </h5>
+
+            <p class="mb-2">
+
+                Tag approached Nearbed again without being sanitized.
+
+            </p>
+
+            <hr>
+
+            <strong>Alarm Tag IDs:</strong>
+
+            <span
+                v-for="tag in alarmTags"
+                :key="tag.tag_id"
+                class="badge bg-danger ms-2"
             >
+                {{ tag.tag_id }}
+            </span>
 
-              <td class="text-center">
-                <code>{{ item.tag_id }}</code>
-              </td>
-
-              <td class="text-center">
-                {{ item.local_db ?? '--' }}
-              </td>
-
-              <td class="text-center">
-                {{ item.remote_db ?? '--' }}
-              </td>
-
-              <td class="text-center">
-
-                <span
-                  class="status-badge"
-                  :class="item.sanitized ? 'status-green' : 'status-red'"
-                  :title="item.sanitized ? 'Sanitized: فعال' : 'Sanitized: غیرفعال'"
-                >
-                </span>
-
-              </td>
-
-              <td class="text-center">
-
-                <span
-                  class="status-badge"
-                  :class="item.nearbed ? 'status-green' : 'status-red'"
-                  :title="item.nearbed ? 'Nearbed: فعال' : 'Nearbed: غیرفعال'"
-                >
-                </span>
-
-              </td>
-
-            </tr>
-
-          </tbody>
-
-        </table>
-
-      </div>
+        </div>
 
 
-      <!-- Footer -->
-      <div class="p-3 bg-light border-top d-flex justify-content-between align-items-center">
+        <!-- Table -->
 
-        <small class="text-muted">
-          number of records:
-          <strong>{{ tags.length }}</strong>
-        </small>
+        <div class="table-responsive">
 
-        <small class="text-muted">
-          auto update {{ refreshInterval / 1000 }} s
-        </small>
+            <table class="table table-hover table-striped mb-0">
 
-      </div>
+                <thead>
+
+                    <tr>
+
+                        <th class="text-center">ID تگ</th>
+
+                        <th class="text-center">Local DB</th>
+
+                        <th class="text-center">Remote DB</th>
+
+                        <th class="text-center">Sanitized</th>
+
+                        <th class="text-center">Nearbed</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    <tr v-if="isLoading && tags.length === 0">
+
+                        <td colspan="5" class="text-center py-5">
+
+                            <div class="spinner-border text-primary" role="status">
+
+                                <span class="visually-hidden">
+                                    Loading...
+                                </span>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+
+                    <tr v-else-if="tags.length === 0">
+
+                        <td colspan="5" class="text-center text-muted py-4">
+
+                            No data
+
+                        </td>
+
+                    </tr>
+
+
+                    <tr
+                        v-for="(item, index) in tags"
+                        :key="item.tag_id || index"
+                        :class="{
+                            'table-danger': isAlarm(item)
+                        }"
+                    >
+
+                        <td class="text-center">
+
+                            <code>{{ item.tag_id }}</code>
+
+                        </td>
+
+
+                        <td class="text-center">
+
+                            {{ item.local_db ?? '--' }}
+
+                        </td>
+
+
+                        <td class="text-center">
+
+                            {{ item.remote_db ?? '--' }}
+
+                        </td>
+
+
+                        <td class="text-center">
+
+                            <span
+                                class="status-badge"
+                                :class="item.sanitized === true ? 'status-green' : 'status-red'"
+                                :title="item.sanitized ? 'Sanitized: Active' : 'Sanitized: Inactive'"
+                            ></span>
+
+                        </td>
+
+
+                        <td class="text-center">
+
+                            <span
+                                class="status-badge"
+                                :class="item.nearbed === true ? 'status-green' : 'status-red'"
+                                :title="item.nearbed ? 'Nearbed: Active' : 'Nearbed: Inactive'"
+                            ></span>
+
+                        </td>
+
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        <!-- Footer -->
+
+        <div class="p-3 bg-light border-top d-flex justify-content-between align-items-center">
+
+            <small class="text-muted">
+
+                Number of records:
+
+                <strong>{{ tags.length }}</strong>
+
+            </small>
+
+            <small class="text-muted">
+
+                Auto update {{ refreshInterval / 1000 }} s
+
+            </small>
+
+        </div>
 
     </div>
 
-  </div>
+</div>
 
 
-  <!-- Vue 3 -->
-  <script src="./assets/vue.global.prod.js"></script>
+<script src="./assets/vue.global.prod.js"></script>
 
-  <!-- Bootstrap JS -->
-  <script src="./assets/bootstrap.bundle.min.js"></script>
+<script src="./assets/bootstrap.bundle.min.js"></script>
 
 
-  <script>
+<script>
 
-    const {
-      createApp,
-      ref,
-      computed,
-      onMounted,
-      onUnmounted
-    } = Vue;
+const {
+    createApp,
+    ref,
+    computed,
+    onMounted,
+    onUnmounted
+} = Vue;
 
 
-    createApp({
+createApp({
 
-      setup() {
+    setup() {
+
+        // =====================================
+        // Variables
+        // =====================================
 
         const tags = ref([]);
 
@@ -300,99 +335,398 @@
 
         let intervalId = null;
 
-
-        // تشخیص تگ‌های دارای وضعیت هشدار
-        const alarmTags = computed(() => {
-
-          return tags.value.filter(item =>
-            item.nearbed === true &&
-            item.sanitized === false
-          );
-
-        });
+        let isFetching = false;
 
 
-        // دریافت اطلاعات JSON
-        const fetchData = async () => {
+        // =====================================
+        // States
+        // =====================================
 
-          isLoading.value = true;
+        const STATE = {
 
-          error.value = null;
+            WAITING_FIRST_APPROACH: 0,
 
-          try {
+            WAITING_DEPARTURE: 1,
 
-            const response = await fetch(
-              `data.json?t=${Date.now()}`
-            );
+            WAITING_SECOND_APPROACH: 2,
 
-            if (!response.ok) {
-              throw new Error('error downloading JSON');
-            }
-
-            const data = await response.json();
-
-            tags.value = data;
-
-
-            // زمان آخرین بروزرسانی
-            const now = new Date();
-
-            lastUpdate.value = now.toLocaleTimeString('en-us');
-
-
-          } catch (err) {
-
-            error.value = 'error in downloading data';
-
-            console.error(err);
-
-          } finally {
-
-            isLoading.value = false;
-
-          }
+            ALARM: 3
 
         };
 
 
+        // =====================================
+        // Load History
+        // =====================================
+
+        const STORAGE_KEY = 'tag_alarm_history_v4';
+
+        const loadHistory = () => {
+
+            try {
+
+                return JSON.parse(
+                    localStorage.getItem(STORAGE_KEY) || '{}'
+                );
+
+            } catch (e) {
+
+                return {};
+
+            }
+
+        };
+
+
+        const tagHistory = ref(loadHistory());
+
+
+        const saveHistory = () => {
+
+            try {
+
+                localStorage.setItem(
+                    STORAGE_KEY,
+                    JSON.stringify(tagHistory.value)
+                );
+
+            } catch (e) {
+
+                console.error('Cannot save tag history:', e);
+
+            }
+
+        };
+
+
+        // =====================================
+        // Process Tag
+        // =====================================
+
+        const processTag = (item) => {
+
+            const id = String(item.tag_id);
+
+            if (
+                item.tag_id === undefined ||
+                item.tag_id === null
+            ) {
+                return;
+            }
+
+
+            const nearbed = item.nearbed === true;
+
+            const sanitized = item.sanitized === true;
+
+
+            // Create history for new tag
+
+            if (!tagHistory.value[id]) {
+
+                tagHistory.value[id] = {
+
+                    state: STATE.WAITING_FIRST_APPROACH,
+
+                    previousNearbed: false
+
+                };
+
+            }
+
+
+            const history = tagHistory.value[id];
+
+
+            // =================================
+            // IMPORTANT:
+            // If tag becomes sanitized,
+            // reset the entire alarm cycle.
+            // =================================
+
+            if (sanitized) {
+
+                history.state =
+                    STATE.WAITING_FIRST_APPROACH;
+
+                history.previousNearbed = nearbed;
+
+                return;
+
+            }
+
+
+            // =================================
+            // Detect REAL state changes
+            // =================================
+
+            const enteredNearbed =
+                nearbed === true &&
+                history.previousNearbed === false;
+
+
+            const leftNearbed =
+                nearbed === false &&
+                history.previousNearbed === true;
+
+
+            // =================================
+            // STEP 1:
+            // First approach
+            // =================================
+
+            if (
+                history.state === STATE.WAITING_FIRST_APPROACH
+            ) {
+
+                if (enteredNearbed) {
+
+                    // First approach detected.
+                    // DO NOT ALARM.
+
+                    history.state =
+                        STATE.WAITING_DEPARTURE;
+
+                }
+
+            }
+
+
+            // =================================
+            // STEP 2:
+            // Wait until tag leaves Nearbed
+            // =================================
+
+            else if (
+                history.state === STATE.WAITING_DEPARTURE
+            ) {
+
+                if (leftNearbed) {
+
+                    // Tag left Nearbed
+                    // while NOT sanitized.
+
+                    history.state =
+                        STATE.WAITING_SECOND_APPROACH;
+
+                }
+
+            }
+
+
+            // =================================
+            // STEP 3:
+            // Wait for second approach
+            // =================================
+
+            else if (
+                history.state === STATE.WAITING_SECOND_APPROACH
+            ) {
+
+                if (enteredNearbed) {
+
+                    // SECOND APPROACH!
+                    // NOW ALARM.
+
+                    history.state =
+                        STATE.ALARM;
+
+                }
+
+            }
+
+
+            // =================================
+            // Update previous state
+            // =================================
+
+            history.previousNearbed = nearbed;
+
+        };
+
+
+        // =====================================
+        // Check Alarm
+        // =====================================
+
+        const isAlarm = (item) => {
+
+            const id = String(item.tag_id);
+
+            const history = tagHistory.value[id];
+
+            return (
+
+                history !== undefined &&
+
+                history.state === STATE.ALARM &&
+
+                item.nearbed === true &&
+
+                item.sanitized === false
+
+            );
+
+        };
+
+
+        // =====================================
+        // Alarm Tags
+        // =====================================
+
+        const alarmTags = computed(() => {
+
+            return tags.value.filter(item => {
+
+                return isAlarm(item);
+
+            });
+
+        });
+
+
+        // =====================================
+        // Fetch Data
+        // =====================================
+
+        const fetchData = async () => {
+
+            // Prevent overlapping requests
+
+            if (isFetching) return;
+
+            isFetching = true;
+
+            isLoading.value = true;
+
+            error.value = null;
+
+
+            try {
+
+                const response = await fetch(
+                    `data.json?t=${Date.now()}`
+                );
+
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        'Error downloading JSON'
+                    );
+
+                }
+
+
+                const data = await response.json();
+
+
+                if (!Array.isArray(data)) {
+
+                    throw new Error(
+                        'Invalid JSON format'
+                    );
+
+                }
+
+
+                // Process all tags
+
+                data.forEach(item => {
+
+                    processTag(item);
+
+                });
+
+
+                // Save history
+
+                saveHistory();
+
+
+                // Update data
+
+                tags.value = data;
+
+
+                // Update time
+
+                lastUpdate.value =
+                    new Date().toLocaleTimeString('en-US');
+
+
+            } catch (err) {
+
+                error.value =
+                    'Error in downloading data';
+
+                console.error(err);
+
+            } finally {
+
+                isLoading.value = false;
+
+                isFetching = false;
+
+            }
+
+        };
+
+
+        // =====================================
+        // Lifecycle
+        // =====================================
+
         onMounted(() => {
 
-          fetchData();
+            fetchData();
 
-          intervalId = setInterval(
-            fetchData,
-            refreshInterval
-          );
+            intervalId = setInterval(
+                fetchData,
+                refreshInterval
+            );
 
         });
 
 
         onUnmounted(() => {
 
-          if (intervalId) {
-            clearInterval(intervalId);
-          }
+            if (intervalId) {
+
+                clearInterval(intervalId);
+
+            }
 
         });
 
 
+        // =====================================
+        // Return
+        // =====================================
+
         return {
 
-          tags,
-          isLoading,
-          error,
-          lastUpdate,
-          refreshInterval,
-          alarmTags
+            tags,
+
+            isLoading,
+
+            error,
+
+            lastUpdate,
+
+            refreshInterval,
+
+            alarmTags,
+
+            isAlarm
 
         };
 
-      }
+    }
 
-    }).mount('#app');
+}).mount('#app');
 
-  </script>
+</script>
 
 </body>
 </html>
-```

@@ -1,16 +1,9 @@
 [
   {
-    "tag_number": 2,
-    "tag_id": "no id : local",
-    "db": "-48",
-    "sanitized": true,
-    "nearbed": true
-  },
-  {
     "tag_id": "12345678123412341234123456789ABC",
-    "sanitized": true,
-    "local_db": "-82",
-    "remote_db": "-43",
+    "sanitized": false,
+    "local_db": "-60",
+    "remote_db": "-47",
     "nearbed": true
   }
 ]

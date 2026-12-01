@@ -1,9 +1,14 @@
 const { app, BrowserWindow } = require('electron/main')
 require('./serial')
+require('./env-manager')          // ← این خط رو اضافه کن
 const createWindow = () => {
   const win = new BrowserWindow({
     width: 800,
-    height: 600
+    height: 600,
+    webPreferences: {             // ← این بخش رو اضافه کن
+      nodeIntegration: true,
+      contextIsolation: false
+    }
   })
 
   win.loadFile('index.html')

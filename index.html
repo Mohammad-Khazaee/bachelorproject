@@ -103,6 +103,22 @@
                 </h4>
             </div>
 
+            <!-- Serial Port Input -->
+            <div class="d-flex align-items-center gap-2 mx-3">
+                <label class="mb-0 small" style="opacity: 0.85;">Serial Port:</label>
+                <input
+                    type="text"
+                    class="form-control form-control-sm"
+                    style="width: 150px;"
+                    v-model="serialPort"
+                    @change="updateSerialPort"
+                    placeholder="COM3"
+                >
+                <small v-if="portStatus" class="ms-1" :class="portStatus.ok ? 'text-success' : 'text-warning'">
+                    {{ portStatus.msg }}
+                </small>
+            </div>
+
             <div class="text-end last-update">
 
                 <div>
@@ -314,6 +330,9 @@ const {
     onUnmounted
 } = Vue;
 
+// چون nodeIntegration روشن است:
+const { ipcRenderer } = require('electron');
+
 
 createApp({
 
@@ -336,6 +355,10 @@ createApp({
         let intervalId = null;
 
         let isFetching = false;
+
+        // متغیرهای مربوط به Serial Port
+        const serialPort = ref('');
+        const portStatus = ref(null);
 
 
         // =====================================
@@ -674,12 +697,51 @@ createApp({
 
 
         // =====================================
+        // Serial Port Functions
+        // =====================================
+
+        const loadCurrentSerialPort = async () => {
+            try {
+                const current = await ipcRenderer.invoke('get-serial-port');
+                serialPort.value = current || '';
+            } catch (e) {
+                console.error('Error loading serial port:', e);
+            }
+        };
+
+        const updateSerialPort = async () => {
+            const value = serialPort.value.trim();
+            if (!value) return;
+
+            portStatus.value = { ok: false, msg: 'در حال ذخیره...' };
+
+            try {
+                const result = await ipcRenderer.invoke('set-serial-port', value);
+
+                if (result.success) {
+                    portStatus.value = { ok: true, msg: 'ذخیره شد ✓' };
+                } else {
+                    portStatus.value = { ok: false, msg: result.error || 'خطا' };
+                }
+            } catch (err) {
+                console.error(err);
+                portStatus.value = { ok: false, msg: 'خطا در ارتباط' };
+            }
+
+            setTimeout(() => {
+                portStatus.value = null;
+            }, 2500);
+        };
+
+
+        // =====================================
         // Lifecycle
         // =====================================
 
         onMounted(() => {
 
             fetchData();
+            loadCurrentSerialPort();
 
             intervalId = setInterval(
                 fetchData,
@@ -718,7 +780,12 @@ createApp({
 
             alarmTags,
 
-            isAlarm
+            isAlarm,
+
+            // Serial Port
+            serialPort,
+            portStatus,
+            updateSerialPort
 
         };
 

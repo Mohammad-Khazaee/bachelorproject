@@ -1,8 +1,8 @@
 [
   {
     "tag_id": "12345678123412341234123456789ABC",
-    "sanitized": false,
-    "local_db": "-60",
+    "sanitized": true,
+    "local_db": "-47",
     "remote_db": "-47",
     "nearbed": true
   }

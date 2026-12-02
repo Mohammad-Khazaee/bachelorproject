@@ -1,31 +1,61 @@
-const { app, BrowserWindow } = require('electron/main')
-require('./serial')
-require('./env-manager')          // ← این خط رو اضافه کن
-const createWindow = () => {
-  const win = new BrowserWindow({
-    width: 800,
-    height: 600,
-    webPreferences: {             // ← این بخش رو اضافه کن
-      nodeIntegration: true,
-      contextIsolation: false
-    }
-  })
+const { app, BrowserWindow ,ipcMain } = require('electron');
+const path = require('path');
+const fs = require('fs');
 
-  win.loadFile('index.html')
-}
+const createWindow = () => {
+
+    const win = new BrowserWindow({
+        width: 800,
+        height: 600,
+
+        webPreferences: {
+            nodeIntegration: true,
+            contextIsolation: false
+        }
+    });
+
+    win.loadFile('index.html');
+};
 
 app.whenReady().then(() => {
-  createWindow()
 
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow()
-    }
-  })
-})
+    // Load modules after Electron is ready
+    require('./env-manager');
+    require('./serial');
+
+    ipcMain.handle('get-tags-data', async () => {
+      try {
+          const filePath = path.join(
+              app.getPath('userData'),
+              'data.json'
+          );
+
+          const content = fs.readFileSync(filePath, 'utf8');
+
+          return JSON.parse(content);
+
+      } catch (error) {
+          console.error('Error reading data.json:', error);
+          return [];
+      }
+    });
+
+    createWindow();
+
+    app.on('activate', () => {
+
+        if (BrowserWindow.getAllWindows().length === 0) {
+            createWindow();
+        }
+
+    });
+
+});
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit()
-  }
-})
+
+    if (process.platform !== 'darwin') {
+        app.quit();
+    }
+
+});

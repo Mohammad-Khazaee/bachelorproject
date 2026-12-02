@@ -614,88 +614,48 @@ createApp({
 
         const fetchData = async () => {
 
-            // Prevent overlapping requests
-
             if (isFetching) return;
 
             isFetching = true;
-
             isLoading.value = true;
-
             error.value = null;
-
 
             try {
 
-                const response = await fetch(
-                    `data.json?t=${Date.now()}`
-                );
-
-
-                if (!response.ok) {
-
-                    throw new Error(
-                        'Error downloading JSON'
-                    );
-
-                }
-
-
-                const data = await response.json();
-
+                const data = await ipcRenderer.invoke('get-tags-data');
 
                 if (!Array.isArray(data)) {
-
-                    throw new Error(
-                        'Invalid JSON format'
-                    );
-
+                    throw new Error('Invalid JSON format');
                 }
 
-
                 // Process all tags
-
                 data.forEach(item => {
-
                     processTag(item);
-
                 });
 
-
                 // Save history
-
                 saveHistory();
 
-
-                // Update data
-
+                // Update dashboard
                 tags.value = data;
 
-
                 // Update time
-
-                lastUpdate.value =
-                    new Date().toLocaleTimeString('en-US');
-
+                lastUpdate.value = new Date().toLocaleTimeString('en-US');
 
             } catch (err) {
 
-                error.value =
-                    'Error in downloading data';
+                error.value = 'Error loading data';
 
                 console.error(err);
 
             } finally {
 
                 isLoading.value = false;
-
                 isFetching = false;
 
             }
 
         };
-
-
         // =====================================
         // Serial Port Functions
         // =====================================

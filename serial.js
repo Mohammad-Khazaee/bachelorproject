@@ -3,28 +3,115 @@ const { ReadlineParser } = require('@serialport/parser-readline');
 const chokidar = require('chokidar');
 const dotenv = require('dotenv');
 const fs = require('fs');
+const path = require('path');
+const { app } = require('electron');
 
-// خواندن تنظیمات env
-dotenv.config();
+// ==========================================
+// FILE PATH CONFIGURATION
+// ==========================================
 
-const fileName = 'data.json';
+// Wait until Electron is ready before using app.getPath()
+const userDataPath = app.getPath('userData');
+
+// Writable paths
+const fileName = path.join(userDataPath, 'data.json');
+const envPath = path.join(userDataPath, '.env');
+
+// Original files inside application resources
+const originalDataPath = app.isPackaged
+    ? path.join(process.resourcesPath, 'data.json')
+    : path.join(app.getAppPath(), 'data.json');
+
+const originalEnvPath = app.isPackaged
+    ? path.join(process.resourcesPath, '.env')
+    : path.join(app.getAppPath(), '.env');
+
+// Create user data directory if necessary
+if (!fs.existsSync(userDataPath)) {
+    fs.mkdirSync(userDataPath, { recursive: true });
+}
+
+// Copy initial files only if they don't already exist
+if (!fs.existsSync(fileName)) {
+
+    if (fs.existsSync(originalDataPath)) {
+        fs.copyFileSync(originalDataPath, fileName);
+    } else {
+        fs.writeFileSync(fileName, '[]', 'utf8');
+    }
+
+}
+
+if (!fs.existsSync(envPath)) {
+
+    if (fs.existsSync(originalEnvPath)) {
+        fs.copyFileSync(originalEnvPath, envPath);
+    } else {
+        fs.writeFileSync(envPath, '', 'utf8');
+    }
+
+}
+
+// ==========================================
+// LOAD ENVIRONMENT VARIABLES
+// ==========================================
+
+dotenv.config({
+    path: envPath,
+    override: true
+});
+
+// ==========================================
+// VARIABLES
+// ==========================================
 
 let data = [];
 let port = null;
 let parser = null;
 let currentPath = null;
 
-// خواندن اطلاعات قبلی از فایل
-if (fs.existsSync(fileName)) {
-    try {
+// ==========================================
+// READ EXISTING DATA
+// ==========================================
+
+try {
+
+    if (fs.existsSync(fileName)) {
         data = JSON.parse(fs.readFileSync(fileName, 'utf8'));
-    } catch (error) {
-        console.log('Error reading JSON file:', error.message);
     }
+
+} catch (error) {
+
+    console.log('Error reading JSON file:', error.message);
+
 }
 
+// ==========================================
+// SAVE DATA FUNCTION
+// ==========================================
 
-// تابع اتصال به پورت سریال
+function saveData() {
+
+    try {
+
+        fs.writeFileSync(
+            fileName,
+            JSON.stringify(data, null, 2),
+            'utf8'
+        );
+
+    } catch (error) {
+
+        console.log('Error saving data.json:', error.message);
+
+    }
+
+}
+
+// ==========================================
+// CONNECT TO SERIAL PORT
+// ==========================================
+
 function connectSerial(path) {
 
     if (!path) {
@@ -32,17 +119,16 @@ function connectSerial(path) {
         return;
     }
 
-    // جلوگیری از اتصال مجدد به همان پورت
     if (path === currentPath && port) {
         return;
     }
 
     console.log('Changing Serial Port to:', path);
 
-    // بستن پورت قبلی
     if (port) {
 
         if (port.isOpen) {
+
             port.close((err) => {
 
                 if (err) {
@@ -52,17 +138,25 @@ function connectSerial(path) {
                 openNewPort(path);
 
             });
+
         } else {
+
             openNewPort(path);
+
         }
 
     } else {
+
         openNewPort(path);
+
     }
+
 }
 
+// ==========================================
+// OPEN NEW SERIAL PORT
+// ==========================================
 
-// باز کردن پورت جدید
 function openNewPort(path) {
 
     currentPath = path;
@@ -80,17 +174,25 @@ function openNewPort(path) {
     port.open((err) => {
 
         if (err) {
+
             console.log('Serial Open Error:', err.message);
+
             currentPath = null;
+            port = null;
+            parser = null;
+
             return;
+
         }
 
         console.log('Serial Connected:', path);
 
     });
 
+    // ======================================
+    // RECEIVE SERIAL DATA
+    // ======================================
 
-    // دریافت اطلاعات
     parser.on('data', (line) => {
 
         try {
@@ -155,20 +257,17 @@ function openNewPort(path) {
 
             }
 
-            fs.writeFileSync(
-                fileName,
-                JSON.stringify(data, null, 2),
-                'utf8'
-            );
+            // Save to writable user data directory
+            saveData();
 
         } catch (error) {
 
             console.log('Invalid data:', line);
+            console.log(error.message);
 
         }
 
     });
-
 
     port.on('error', (err) => {
         console.log('Serial Error:', err.message);
@@ -176,13 +275,17 @@ function openNewPort(path) {
 
 }
 
+// ==========================================
+// INITIAL SERIAL CONNECTION
+// ==========================================
 
-// اتصال اولیه
 connectSerial(process.env.SERIAL_PORT);
 
+// ==========================================
+// WATCH .ENV FILE CHANGES
+// ==========================================
 
-// مانیتور کردن فایل env
-const watcher = chokidar.watch('.env', {
+const watcher = chokidar.watch(envPath, {
     persistent: true,
     ignoreInitial: true
 });
@@ -191,8 +294,11 @@ watcher.on('change', () => {
 
     console.log('.env file changed!');
 
-    // خواندن مجدد تنظیمات
-    dotenv.config({ override: true });
+    // Reload environment variables
+    dotenv.config({
+        path: envPath,
+        override: true
+    });
 
     const newPath = process.env.SERIAL_PORT;
 
@@ -205,3 +311,15 @@ watcher.on('change', () => {
     }
 
 });
+
+watcher.on('error', (error) => {
+    console.log('Environment watcher error:', error.message);
+});
+
+// ==========================================
+// DEBUG PATHS
+// ==========================================
+
+console.log('Application user data:', userDataPath);
+console.log('Data JSON path:', fileName);
+console.log('Environment path:', envPath);
